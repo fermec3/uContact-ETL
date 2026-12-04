@@ -4,7 +4,7 @@ import sys
 import csv
 import calendar
 import time
-from datetime import date 
+from datetime import date, datetime
 from urllib import request, error
 
     # Verificações de autenticação e conexão com a API
@@ -35,6 +35,13 @@ def buscar_dia(base_url, chave, logins, dia):
     url = base_url + "/Integra/resources/WFMApi/agents" + parametros
     return buscar_json(url, chave)
 
+def buscar_dia_campanha(base_url, chave, campanha, dia):
+    texto_dia = dia.isoformat()
+    parametros = (f"?from={texto_dia}%2000:00&to={texto_dia}%2023:59"
+                  f"&campaigns=sms-{campanha}")
+    url = base_url + "/Integra/resources/WFMApi/campaigns" + parametros
+    return buscar_json(url, chave)
+
 
 # Lê os atendentes de um arquivo CSV e retorna uma lista de dicionários
 def ler_atendentes(caminho):
@@ -45,15 +52,12 @@ def ler_atendentes(caminho):
       sys.exit(f"Arquivo {caminho} não encontrado.")
     return [linha for linha in linhas if linha["incluir"].strip().lower() == "sim"]       
 
+# Formatação CSV
 def gravar_csv(caminho, linhas, colunas):
     with open(caminho, "w", newline= "", encoding="utf-8-sig") as arquivo:
-        escritor = csv.DictWriter(arquivo, fieldnames=colunas)
+        escritor = csv.DictWriter(arquivo, fieldnames=colunas, delimiter=";")
         escritor.writeheader()
         escritor.writerows(linhas)
-
-
-
-
 
 base_url = input("URL base: ").strip().rstrip("/")
 if not base_url.startswith("https://"):
@@ -62,7 +66,6 @@ chave = getpass.getpass("Chave da API: ").strip()
 
 atendentes = ler_atendentes("atendentes.csv")
 logins = [a["login"].strip() for a in atendentes]
-
 
 ANO, MES = 2026, 11
 
@@ -82,11 +85,11 @@ for dia in dias_do_mes(ANO, MES):
 if not linhas:
     sys.exit("A API não devolveu dados para o mês inteiro.")
 
-
 nome_arquivo = f"por_atendente_{ANO}-{MES:02d}.csv"
 gravar_csv(nome_arquivo, linhas,
            ["data", "login", "ligacoes_recebidas", "conversas_finalizadas"])
 print("Arquivo gravado:", nome_arquivo, "-", len(linhas), "linhas")
+
 
 totais = {}
 for linha in linhas:
