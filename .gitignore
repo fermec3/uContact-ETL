@@ -1,0 +1,4 @@
+.env
+dados/
+*.csv
+__pycache__/
