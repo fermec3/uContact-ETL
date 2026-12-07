@@ -1,0 +1,46 @@
+PAINEL ATENDIMENTO GEUS
+
+Como abrir
+  1. Crie o usuário (uma vez):  python3 servir.py --criar-usuario admin
+  2. Rode:  python3 servir.py   (para a rede: --endereco 0.0.0.0 --porta 8000)
+  3. Acesse o endereço no navegador e entre com usuário e senha.
+  Sem login, nada é entregue: nem a página, nem os CSV. Sair: Menu (três traços) > Sair.
+  A sessão dura enquanto o painel estiver em uso (até 12 h parado, 7 dias no máximo).
+  5 senhas erradas seguidas bloqueiam o login daquele computador por 15 minutos.
+
+Como atualizar os dados
+  python3 coleta.py   (agendado a cada 15 min; veja AGENDAMENTO-UBUNTU.txt)
+  Busca hoje até agora (dia PARCIAL), ontem nas primeiras horas e, 1x por dia, os últimos
+  3 dias fechados. Substitui as linhas desses dias (sem duplicar) e não mexe nos outros.
+  Opções: --mes 2026-11 (carga completa do mês), --dias 7, --simular (não grava), --sem-horario.
+  O painel confere a cada 5 minutos se há coleta nova. Também: Menu > Atualizar dados agora.
+
+Dia de hoje (parcial)
+  Hoje aparece no painel enquanto ainda está acontecendo. De manhã ele puxa para baixo as
+  médias por atendente/dia e por dia da semana, e o botão "Dia" mostra hoje. Os números
+  se acertam sozinhos quando o dia fecha.
+
+Filtro de horário
+  "Horário" (ex.: 08:00 até 12:00) recalcula indicadores, gráficos e tabelas só com as
+  faixas de 15 min dentro do intervalo. "Todos os horários" volta aos totais do dia.
+  Faixa que passa da meia-noite (ex.: 22:00 até 02:00): a parte depois da meia-noite conta
+  no dia em que o turno começou. A API entrega totais por faixa, não ligação por ligação:
+  cada ligação conta na faixa em que o uContact a registrou.
+
+Arquivos
+  index.html, dashboard.css, dashboard.js   o painel
+  login.html, login.css                     tela de login
+  servir.py                                 servidor com login; só entrega o painel e os CSV
+  coleta.py                                 coleta incremental do uContact
+  rodar_coleta.sh, AGENDAMENTO-UBUNTU.txt   rotina agendada no Ubuntu (cron)
+  meses.csv                                 meses coletados (mes); o painel soma todos
+  atendentes.csv                            login, nome, incluir (só "sim" aparece)
+  por_atendente_AAAA-MM.csv                 data, login, ligacoes_recebidas, conversas_finalizadas
+  por_atendente_horario_AAAA-MM.csv         data, hora, login, ligacoes_recebidas, conversas_finalizadas
+  ultima_atualizacao.csv                    atualizado_em, mes, linhas
+  estado_coleta.json, coleta.log            controle interno da coleta (não vão para o navegador)
+
+Segurança
+  A chave da API e a senha do painel ficam em ~/.config/geus/ (permissão 600), fora desta pasta.
+  A senha é guardada só como hash (PBKDF2-SHA256). Os CSV têm dados de produção por atendente:
+  não deixe esta pasta em OneDrive ou computador pessoal.

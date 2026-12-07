@@ -1,0 +1,59 @@
+COLOCAR O PAINEL NO AR NO UBUNTU (coleta a cada 15 min + login)
+
+A chave da API e a senha do painel ficam só no servidor, em ~/.config/geus/, fora da pasta do painel.
+Nunca cole a chave ou a senha em chat, e-mail, print ou arquivo do painel.
+
+1) Arquivo da chave (uma vez)
+   mkdir -p ~/.config/geus
+   nano ~/.config/geus/ucontact.env
+   Conteúdo, com aspas simples:
+     UCONTACT_URL_BASE='https://SUA-URL-BASE'
+     UCONTACT_CHAVE='COLE-A-CHAVE-AQUI'
+   Depois:
+     chmod 600 ~/.config/geus/ucontact.env
+   (O fuso America/Bahia já está no coleta.py; não depende do relógio do servidor.)
+
+2) Usuário do painel (uma vez; repita para trocar a senha)
+   cd ~/dashboard_geus
+   python3 servir.py --criar-usuario admin
+   A senha é pedida na tela (não aparece) e guardada só como hash em
+   ~/.config/geus/painel_usuarios.json (permissão 600).
+
+3) Testar a coleta na mão ANTES de agendar
+   chmod +x rodar_coleta.sh
+   set -a; . ~/.config/geus/ucontact.env; set +a
+   python3 coleta.py --simular        <- busca e mostra, sem gravar nada
+   ./rodar_coleta.sh                  <- coleta de verdade
+   tail -n 20 coleta.log
+   Esperado: "Detalhe por horário: a API marca cada faixa pelo ...", uma linha por dia
+   ("Dia ... PARCIAL" para hoje) e "Atualização registrada".
+   Se aparecer erro, copie só as linhas do coleta.log (elas não mostram a chave).
+
+4) Carga do detalhe por horário dos meses anteriores (uma vez)
+   set -a; . ~/.config/geus/ucontact.env; set +a
+   python3 coleta.py --mes 2026-11
+   python3 coleta.py --mes 2026-12
+   Sem isso, o filtro de horário avisa que esses dias não têm detalhe por horário.
+
+5) Agendar
+   crontab -e
+   Troque a linha antiga da coleta (0 9 * * * ...) e a do painel por:
+     */15 * * * * /home/quiterio/dashboard_geus/rodar_coleta.sh
+     @reboot cd /home/quiterio/dashboard_geus && python3 servir.py --endereco 0.0.0.0 --porta 8000 >> painel.log 2>&1
+   Confira com: crontab -l
+   Para 5 minutos no futuro: */5 * * * * ...
+
+6) Reiniciar o painel (necessário depois de atualizar servir.py ou criar usuário)
+   pkill -f "servir.py" ; cd ~/dashboard_geus
+   nohup python3 servir.py --endereco 0.0.0.0 --porta 8000 >> painel.log 2>&1 &
+   Reiniciar o painel encerra as sessões: todos entram de novo.
+
+Observações
+  - Cada execução refaz hoje (00:00 até agora), ontem nas primeiras 3 horas do dia
+    e, 1 vez por dia, os últimos 3 dias fechados. As linhas desses dias são substituídas,
+    nunca somadas: rodar de novo não duplica nada.
+  - Se a coleta falhar, nenhum arquivo muda e o painel continua com o último dado bom.
+  - Duas coletas nunca rodam juntas (trava em .coleta.lock).
+  - coleta.log gira sozinho (até 5 arquivos de 1 MB). Erros inesperados vão para coleta-erros.log.
+  - O endereço é http (sem s): o login impede o acesso casual, mas a senha passa aberta pela
+    rede interna. Para proteger isso, peça à TI um certificado e um proxy https.

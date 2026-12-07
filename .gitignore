@@ -2,3 +2,7 @@
 dados/
 *.csv
 __pycache__/
+*.log
+*.tmp
+estado_coleta.json
+.coleta.lock

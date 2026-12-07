@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Atendimento Geus</title>
+<link rel="stylesheet" href="dashboard.css">
+<script src="dashboard.js" defer></script>
+</head>
+<body>
+
+<!-- Texturas (opt-in: menu, impressão ou forced-colors). Linhas a 45° e 135°, tom sobre tom. -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="tx-lig" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" class="tx-base-lig"/><line x1="0" y1="0" x2="0" y2="7" class="tx-traco" stroke-width="2.4"/>
+    </pattern>
+    <pattern id="tx-conv" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(135)">
+      <rect width="7" height="7" class="tx-base-conv"/><line x1="0" y1="0" x2="0" y2="7" class="tx-traco" stroke-width="2.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<a class="pular" href="#grade">Ir para os gráficos</a>
+
+<div class="shell">
+
+  <nav class="rail" aria-label="Seções do painel">
+    <button type="button" class="rail-btn" id="nav-inicio" aria-label="Visão geral" title="Visão geral" aria-current="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 3.8l8.5 7.4M5.6 9.6V20h4.6v-5.6h3.6V20h4.6V9.6"/></svg>
+    </button>
+    <button type="button" class="rail-btn" id="nav-tabela" aria-label="Tabela por atendente" title="Tabela por atendente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13.5" rx="2"/><path d="M3.5 10h17M6.5 3.8h11M8 8h.01M11 8h.01"/></svg>
+    </button>
+    <button type="button" class="rail-btn" id="nav-filtros" aria-label="Ir para os filtros" title="Filtros">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="10" r="6"/><path d="m9.7 14.3-5.5 5.5"/></svg>
+    </button>
+    <button type="button" class="rail-btn" id="nav-sobre" aria-label="Sobre os dados" title="Sobre os dados" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.2-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+    </button>
+  </nav>
+
+  <main class="painel" id="topo" tabindex="-1">
+
+    <header class="topo">
+      <div class="topo-texto">
+        <h1>Atendimento Geus</h1>
+        <p class="atualizado" id="atualizado" role="status">Carregando dados…</p>
+      </div>
+      <div class="topo-controles">
+        <div class="seg" role="group" aria-label="Período rápido" id="presets">
+          <button type="button" data-preset="dia">Dia</button>
+          <button type="button" data-preset="semana">Semana</button>
+          <button type="button" data-preset="mes">Mês</button>
+          <button type="button" data-preset="total">Total</button>
+        </div>
+        <div class="pop-wrap">
+          <button type="button" class="icone-btn" id="menu-btn" aria-label="Menu do painel" aria-haspopup="true" aria-expanded="false" aria-controls="menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="pop pop-dir" id="menu" hidden>
+            <fieldset>
+              <legend>Tema</legend>
+              <label><input type="radio" name="tema" value="auto" checked> Automático</label>
+              <label><input type="radio" name="tema" value="light"> Claro</label>
+              <label><input type="radio" name="tema" value="dark"> Escuro</label>
+            </fieldset>
+            <label class="opcao"><input type="checkbox" id="opt-textura"> Texturas nos gráficos</label>
+            <label class="opcao"><input type="checkbox" id="opt-tabelas"> Ver gráficos como tabela</label>
+            <button type="button" class="btn-texto" id="btn-atualizar">Atualizar dados agora</button>
+            <button type="button" class="btn-texto" id="btn-sair">Sair</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="filtros" id="filtros" aria-label="Filtros">
+      <div class="filtro-periodo">
+        <span class="filtro-rotulo" id="rot-periodo">Período</span>
+        <div class="datas" role="group" aria-labelledby="rot-periodo">
+          <label><span class="so-leitor">De</span><input type="date" id="f-ini" aria-label="Data inicial"></label>
+          <span class="ate" aria-hidden="true">até</span>
+          <label><span class="so-leitor">Até</span><input type="date" id="f-fim" aria-label="Data final"></label>
+        </div>
+        <div class="slider" id="slider">
+          <div class="slider-trilho"><div class="slider-faixa" id="slider-faixa"></div></div>
+          <input type="range" id="s-ini" min="0" max="0" value="0" aria-label="Início do período (deslize para mudar)">
+          <input type="range" id="s-fim" min="0" max="0" value="0" aria-label="Fim do período (deslize para mudar)">
+        </div>
+      </div>
+      <div class="filtro-horario">
+        <span class="filtro-rotulo" id="rot-horario">Horário</span>
+        <div class="datas" role="group" aria-labelledby="rot-horario">
+          <label><span class="so-leitor">Das</span><input type="time" id="h-ini" step="900" aria-label="Horário inicial"></label>
+          <span class="ate" aria-hidden="true">até</span>
+          <label><span class="so-leitor">Até</span><input type="time" id="h-fim" step="900" aria-label="Horário final"></label>
+        </div>
+        <button type="button" class="btn-texto" id="h-limpar">Todos os horários</button>
+      </div>
+      <div class="pop-wrap">
+        <button type="button" class="btn-filtro" id="at-btn" aria-haspopup="true" aria-expanded="false" aria-controls="at-pop">
+          <span id="at-resumo">Todas as atendentes</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="seta"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="pop pop-esq" id="at-pop" hidden>
+          <div class="pop-topo">
+            <button type="button" class="btn-texto" id="at-todas">Marcar todas</button>
+          </div>
+          <div id="at-lista" class="at-lista"></div>
+        </div>
+      </div>
+      <button type="button" class="btn-texto" id="f-limpar">Limpar filtros</button>
+    </section>
+
+    <div id="avisos" class="avisos"></div>
+
+    <div class="grade" id="grade" aria-busy="true">
+
+      <!-- Linha 1: indicadores -->
+      <figure class="card kpi" id="kpi-lig">
+        <figcaption class="kpi-rotulo">Ligações recebidas</figcaption>
+        <p class="kpi-valor" data-v>—</p>
+        <p class="kpi-sub" data-s>&nbsp;</p>
+        <div class="spark" data-spark></div>
+      </figure>
+      <figure class="card kpi" id="kpi-conv">
+        <figcaption class="kpi-rotulo">Conversas finalizadas</figcaption>
+        <p class="kpi-valor" data-v>—</p>
+        <p class="kpi-sub" data-s>&nbsp;</p>
+        <div class="spark" data-spark></div>
+      </figure>
+      <figure class="card kpi" id="kpi-lig-med">
+        <figcaption class="kpi-rotulo">Ligações por atendente/dia</figcaption>
+        <p class="kpi-valor" data-v>—</p>
+        <p class="kpi-sub" data-s>&nbsp;</p>
+        <div class="spark" data-spark></div>
+      </figure>
+      <figure class="card kpi" id="kpi-conv-med">
+        <figcaption class="kpi-rotulo">Conversas por atendente/dia</figcaption>
+        <p class="kpi-valor" data-v>—</p>
+        <p class="kpi-sub" data-s>&nbsp;</p>
+        <div class="spark" data-spark></div>
+      </figure>
+
+      <!-- Linha 2 -->
+      <figure class="card c3" id="card-lig-at" data-card="lig-at">
+        <div class="card-topo"><h2>Ligações por atendente</h2><button type="button" class="tab-btn" aria-pressed="false" aria-label="Ver como tabela" title="Ver como tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 10h17M9.5 10v9"/></svg></button></div>
+        <div class="plot" data-plot></div>
+        <div class="tabela-wrap" data-tabela hidden></div>
+      </figure>
+      <figure class="card c3" id="card-conv-at" data-card="conv-at">
+        <div class="card-topo"><h2>Conversas por atendente</h2><button type="button" class="tab-btn" aria-pressed="false" aria-label="Ver como tabela" title="Ver como tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 10h17M9.5 10v9"/></svg></button></div>
+        <div class="plot" data-plot></div>
+        <div class="tabela-wrap" data-tabela hidden></div>
+      </figure>
+      <figure class="card c6" id="card-semana" data-card="semana">
+        <div class="card-topo"><h2>Média por dia da semana</h2><button type="button" class="tab-btn" aria-pressed="false" aria-label="Ver como tabela" title="Ver como tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 10h17M9.5 10v9"/></svg></button></div>
+        <div class="legenda" data-legenda></div>
+        <div class="plot" data-plot></div>
+        <div class="tabela-wrap" data-tabela hidden></div>
+      </figure>
+
+      <!-- Linha 3 -->
+      <figure class="card c7" id="card-dia" data-card="dia">
+        <div class="card-topo"><h2>Ligações e conversas por dia</h2><button type="button" class="tab-btn" aria-pressed="false" aria-label="Ver como tabela" title="Ver como tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 10h17M9.5 10v9"/></svg></button></div>
+        <div class="legenda" data-legenda></div>
+        <div class="plot" data-plot></div>
+        <div class="tabela-wrap" data-tabela hidden></div>
+      </figure>
+      <figure class="card c5" id="card-tabela" tabindex="-1">
+        <div class="card-topo"><h2>Por atendente</h2></div>
+        <div class="tabela-wrap tabela-fixa" data-tabela-at></div>
+      </figure>
+
+    </div>
+
+    <p class="rodape" id="rodape"></p>
+  </main>
+</div>
+
+<div id="dica" class="dica" role="presentation" hidden></div>
+
+<dialog id="sobre" aria-labelledby="sobre-t">
+  <form method="dialog" class="sobre-corpo">
+    <h2 id="sobre-t">Sobre os dados</h2>
+    <h3>Fonte</h3>
+    <p>API do uContact (<code>WFMApi/agents</code>), coletada dia a dia por <code>coleta.py</code> e gravada nos arquivos abaixo. O painel só lê esses arquivos; a chave da API nunca chega ao navegador.</p>
+    <ul>
+      <li><code>por_atendente_AAAA-MM.csv</code>: <code>data</code>, <code>login</code>, <code>ligacoes_recebidas</code>, <code>conversas_finalizadas</code></li>
+      <li><code>atendentes.csv</code>: <code>login</code>, <code>nome</code>, <code>incluir</code> (só <code>sim</code> aparece)</li>
+      <li><code>ultima_atualizacao.csv</code>: <code>atualizado_em</code>, <code>mes</code>, <code>linhas</code></li>
+    </ul>
+    <h3>Confirmado</h3>
+    <ul>
+      <li><strong>Ligações recebidas</strong> = <code>inCalls</code>: ligações recebidas e atendidas pela atendente. Pode diferir um pouco da planilha manual, que filtra só as filas Exames e Marcacao.</li>
+      <li><strong>Conversas finalizadas</strong> = <code>finishedSmsInteractions</code>: igual a <em>Interações finais</em> do relatório oficial.</li>
+      <li>Atendente sem linha no período aparece como <em>sem registro</em>, não como zero.</li>
+    </ul>
+    <h3>Ainda não está no painel</h3>
+    <ul>
+      <li>Ligações não atendidas, agendamentos (Klingo), erros de marcação, atrasos, férias e afastamentos.</li>
+      <li>O que passou pelo robô de WhatsApp.</li>
+    </ul>
+    <p class="sobre-nota">Médias nunca são somadas entre dias: cada média é recalculada a partir dos totais do período escolhido.</p>
+    <button class="btn-solido" value="fechar">Fechar</button>
+  </form>
+</dialog>
+
+</body>
+</html>
