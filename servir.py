@@ -5,10 +5,6 @@ Uso (na pasta do painel):
     python3 servir.py                             -> http://127.0.0.1:8000
     python3 servir.py --endereco 0.0.0.0 --porta 8000
 
-Serve SOMENTE os arquivos do painel e os CSV de dados, e só depois do login.
-Nada além disso fica acessível (nem .git, nem coleta.py, nem estado/log).
-Não usa nem recebe a chave da API.
-
 A senha fica guardada como hash PBKDF2-SHA256 (com sal) em
 ~/.config/geus/painel_usuarios.json (permissão 600), fora da pasta do painel.
 Outro caminho: variável GEUS_USUARIOS.
@@ -46,17 +42,14 @@ CSV_DO_MES = re.compile(r"^/por_atendente_(horario_)?\d{4}-\d{2}\.csv$")
 PUBLICOS = {"/login.css": ("login.css", "text/css; charset=utf-8")}
 
 COOKIE = "geus_sessao"
-SESSAO_OCIOSA_S = 12 * 3600          # sem nenhuma requisição por 12 h -> sai
-SESSAO_MAXIMA_S = 7 * 24 * 3600      # no máximo 7 dias, mesmo em uso
-TENTATIVAS_MAX = 5                   # erros seguidos por endereço...
-BLOQUEIO_S = 15 * 60                 # ...bloqueiam o login por 15 min
+SESSAO_OCIOSA_S = 12 * 3600          
+SESSAO_MAXIMA_S = 7 * 24 * 3600      
+TENTATIVAS_MAX = 5                   
+BLOQUEIO_S = 15 * 60
 ITERACOES = 600_000
 
 CSP_LOGIN = ("default-src 'none'; style-src 'self'; form-action 'self'; "
              "base-uri 'none'; frame-ancestors 'none'")
-
-
-# ---------- senha ----------
 
 def gerar_hash(senha, iteracoes=ITERACOES):
     sal = secrets.token_bytes(16)
@@ -113,7 +106,6 @@ def criar_usuario(nome):
     print(f"Usuário {nome} salvo em {ARQ_USUARIOS}. Reinicie o servidor do painel para valer.")
 
 
-# ---------- sessões e bloqueio (em memória: reiniciar o servidor encerra as sessões) ----------
 
 class Sessoes:
     def __init__(self):
@@ -181,7 +173,7 @@ class Painel(BaseHTTPRequestHandler):
     server_version = "PainelGeus"
     sys_version = ""
 
-    # ----- utilitários -----
+ 
     def caminho(self):
         return unquote(urlsplit(self.path).path)
 
@@ -212,8 +204,7 @@ class Painel(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
-        # same-origin (e não no-referrer): com no-referrer o navegador manda "Origin: null" no POST
-        # do formulário e a checagem contra CSRF recusaria o próprio login.
+
         self.send_header("Referrer-Policy", "same-origin")
         for nome, valor in (extras or []):
             self.send_header(nome, valor)
@@ -262,7 +253,7 @@ class Painel(BaseHTTPRequestHandler):
             return self.texto(404, "Arquivo nao encontrado")
         self.responder(200, conteudo, tipo)
 
-    # ----- POST -----
+
     def do_POST(self):
         caminho = self.caminho()
         if not self.mesma_origem():
