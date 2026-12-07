@@ -1,29 +1,8 @@
 """Coleta do uContact para o painel Atendimento Geus (incremental).
-
-Cada execução busca só os dias que podem ter mudado e SUBSTITUI as linhas desses
-dias nos CSV (upsert por dia): rodar de novo nunca duplica nada e os outros dias
-ficam como estavam.
-
-Uso:
-    python3 coleta.py                 -> execução incremental (agendada a cada 15 min):
-                                         hoje parcial (00:00 até agora),
-                                         ontem completo nas primeiras horas do dia,
-                                         e 1x por dia os últimos 3 dias fechados
-    python3 coleta.py --dias 7        -> refaz os últimos 7 dias fechados
-    python3 coleta.py --mes 2026-11   -> carga completa de um mês (até ontem)
-    python3 coleta.py --simular       -> coleta e mostra o resultado, sem gravar nada
-    python3 coleta.py --sem-horario   -> não busca o detalhe por horário
-
-Arquivos gravados (mesmo formato de antes, separador ;):
-    por_atendente_AAAA-MM.csv          data, login, ligacoes_recebidas, conversas_finalizadas
-    por_atendente_horario_AAAA-MM.csv  data, hora, login, ligacoes_recebidas, conversas_finalizadas
-                                       (faixas de 15 min; hora = início da faixa; faixas zeradas não entram)
-    meses.csv, ultima_atualizacao.csv
-    estado_coleta.json                 controle interno (não é servido ao navegador)
-
-Credenciais (nunca gravadas em arquivo do painel):
-    - agendado: variáveis de ambiente UCONTACT_URL_BASE e UCONTACT_CHAVE
-    - na mão:   se as variáveis não existirem, o script pergunta (a chave não aparece na tela)
+ python3 coleta.py --dias 7  - refaz os últimos 7 dias fechados
+ python3 coleta.py --mes 2026-11  - carga completa de um mês (até ontem)
+ python3 coleta.py --simular - coleta e mostra o resultado, sem gravar nada
+ python3 coleta.py --sem-horario - não busca o detalhe por horário
 """
 import argparse
 import calendar
@@ -60,13 +39,11 @@ class ErroColeta(Exception):
 
 
 def fuso_local():
-    """Fuso da operação (America/Bahia, UTC-3). Não depende do relógio do servidor (que está em UTC)."""
     nome = os.environ.get("GEUS_FUSO", "America/Bahia")
     try:
         from zoneinfo import ZoneInfo
         return ZoneInfo(nome)
     except Exception:
-        # Sem base de fusos instalada: Bahia não tem horário de verão, então UTC-3 fixo é equivalente.
         return timezone(timedelta(hours=-3), "UTC-03")
 
 
@@ -87,11 +64,7 @@ def configurar_log(simular):
         except OSError as falha:
             log.warning("Não consegui abrir %s (%s); registrando só na tela.", ARQ_LOG.name, falha)
 
-
-# ---------- API ----------
-
 def espera_retry_after(cabecalho):
-    """Segundos pedidos pelo cabeçalho HTTP Retry-After (número ou data), ou None."""
     if not cabecalho:
         return None
     try:
@@ -120,7 +93,7 @@ def buscar_json(url, chave, tentativas=4):
                 raise ErroColeta("Erro de autenticação. Verifique a chave da API.")
             if falha.code == 404:
                 raise ErroColeta("Erro 404: URL não encontrada. Verifique a URL base.")
-            if falha.code == 429:                    # limite de requisições: espera e tenta de novo
+            if falha.code == 429:                    # limite de requisições
                 ultimo = "erro 429 (limite de requisições)"
                 pedida = espera_retry_after(falha.headers.get("Retry-After"))
                 if pedida is not None:
@@ -128,9 +101,9 @@ def buscar_json(url, chave, tentativas=4):
             elif falha.code < 500:
                 raise ErroColeta(f"A API respondeu com o erro {falha.code}.")
             else:
-                ultimo = f"erro {falha.code}"          # 5xx: pode ser passageiro, tenta de novo
+                ultimo = f"erro {falha.code}"          
         except (error.URLError, TimeoutError, ConnectionError):
-            ultimo = "sem conexão"                  # rede instável: tenta de novo
+            ultimo = "sem conexão"                  
         except ValueError:
             raise ErroColeta("A API devolveu uma resposta que não é JSON.")
         if tentativa < tentativas:
@@ -167,9 +140,6 @@ def buscar_dia_campanha(base_url, chave, campanha, dia):
                   f"&campaigns=sms-{campanha}")
     url = base_url + "/Integra/resources/WFMApi/campaigns" + parametros
     return buscar_json(url, chave)
-
-
-# ---------- leitura das respostas ----------
 
 def metricas(item):
     try:
@@ -249,9 +219,6 @@ def descobrir_rotulo(base_url, chave, logins, hoje):
         log.warning("Detalhe por horário: marcas inesperadas na sondagem (%s).", ", ".join(sorted(marcas)))
         return None
     return None
-
-
-# ---------- arquivos ----------
 
 # Lê os atendentes de um arquivo CSV e retorna uma lista de dicionários
 def ler_atendentes(caminho):
@@ -361,9 +328,6 @@ class Trava:
     def __exit__(self, *_):
         self.arquivo.close()
 
-
-# ---------- execução ----------
-
 def ler_credenciais():
     base_url = os.environ.get("UCONTACT_URL_BASE", "").strip().rstrip("/")
     chave = os.environ.get("UCONTACT_CHAVE", "").strip()
@@ -466,7 +430,6 @@ def executar(args, agora):
                 log.warning("Detalhe por horário: não consegui confirmar como a API marca as faixas; "
                             "só os totais por dia serão atualizados nesta execução.")
 
-    # 1) Busca tudo antes de gravar: se a API falhar no meio, nenhum arquivo muda.
     coletas = []
     for dia, parcial in dias:
         ate = agora.strftime("%H:%M") if parcial else "23:59"
@@ -485,7 +448,7 @@ def executar(args, agora):
         coletas.append((dia, diario, horario))
         time.sleep(0.5)
 
-    # 2) Mescla por mês (upsert por dia), protegendo dias que já tinham dados.
+    # Mescla por mês, protegendo dias que já tinham dados.
     gravar, total_meses = [], {}
     meses = sorted({(d.year, d.month) for d, _, _ in coletas})
     for ano, mes in meses:
